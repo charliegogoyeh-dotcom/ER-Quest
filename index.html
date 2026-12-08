@@ -186,7 +186,17 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .day.today{box-shadow:inset 0 0 0 3px var(--red)}
 .day.over{background:var(--yel)!important;color:#2b2140}
 .dn{font-size:10px;display:flex;justify-content:space-between;margin-bottom:2px}
-.cl{font-size:11px;line-height:1.35;padding:1px 4px;border-left:4px solid var(--blue);background:light-dark(#eef4ff,#1d2a5a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl{font-size:12px;line-height:1.3;padding:2px 4px;border-left:4px solid var(--blue);background:light-dark(#eef4ff,#1d2a5a);overflow-wrap:break-word;hyphens:auto}
+.cl b{display:block;font-weight:400;font-size:10px;color:var(--mute)}
+.day{cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(20,14,50,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.sheet[hidden]{display:none}
+.sh2{width:min(560px,100%);max-height:80vh;overflow:auto;padding:16px}
+.sh2 h3{font-size:13px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sh2 h3 button{min-height:40px;padding:4px 12px;border:3px solid var(--line);background:var(--yel);color:#2b2140;font-size:13px}
+.si{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:2px dashed light-dark(#d9d3ea,#3b3366)}
+.si .tm{font-size:11px}
+@media(min-width:700px){.sheet{align-items:center}}
 .cl.exam{border-color:var(--red);background:light-dark(#ffe3ea,#4a2346)}
 .cl.shift{border-color:var(--mint);background:light-dark(#e3fff3,#173d36)}
 .pl{font-size:12px;line-height:1.3;padding:3px 24px 3px 6px;background:var(--pink);color:#2b2140;border:2px solid var(--line);position:relative}
@@ -200,11 +210,12 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .cki input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#3fe0a8}
 .cki.x span{text-decoration:line-through;color:var(--mute)}
 .dragghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:rotate(-3deg);box-shadow:4px 4px 0 var(--line);margin:0}
-@media(max-width:820px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px}.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
+@media(max-width:1180px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px;max-width:520px}}
+@media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
 </style>
 <section class="pane wrap" id="cal" hidden>
   <h2 class="px">ปฏิทินอ่านหนังสือ</h2>
-  <p class="lead">ลากหัวข้อไปวางบนวันที่จะอ่าน · มือถือ: กดค้างแล้วลาก หรือแตะหัวข้อแล้วแตะวัน · แตะหัวข้อในปฏิทินเพื่อติ๊กว่าอ่านแล้ว ลากย้ายวันได้</p>
+  <p class="lead">ลากหัวข้อไปวางบนวันที่จะอ่าน · แตะวันเพื่อดูรายละเอียด · มือถือ: กดค้างแล้วลาก หรือแตะหัวข้อแล้วแตะวัน · แตะหัวข้อในปฏิทินเพื่อติ๊กว่าอ่านแล้ว ลากย้ายวันได้</p>
   <div class="calw">
     <aside class="tray box">
       <h3 class="px">หัวข้อ</h3>
@@ -221,7 +232,8 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
     <div class="acts"><button class="go px" type="button" id="ckTxt">คัดลอก CHECKLIST</button><button class="ghost" type="button" id="ckMd">คัดลอกแบบ Markdown</button><span class="msg" id="ckMsg"></span></div>
     <p class="note" style="margin:10px 0 0">วางในแอป Notes, LINE Keep หรือ Notion ได้เลย · ติ๊กในรายการนี้ = ติ๊กในปฏิทินด้วย</p>
   </div>
-  <p class="note">แถบฟ้า = คาบเรียน · แดง = สอบ/วันหยุด · เขียว = เวร ER กลุ่ม C · ชมพู = แผนอ่านของคุณ</p>
+  <div class="sheet" id="sheet" hidden><div class="sh2 box" id="sheetIn" role="dialog" aria-label="รายละเอียดวัน"></div></div>
+  <p class="note">แตะวันไหนก็ได้เพื่อดูรายละเอียดคาบ อาจารย์ และห้อง · แถบฟ้า = คาบเรียน · แดง = สอบ/วันหยุด · เขียว = เวร ER กลุ่ม C · ชมพู = แผนอ่านของคุณ</p>
 </section>
 
 <style>
@@ -421,6 +433,18 @@ const TOP=SES.filter(s=>s[3]!=="other"&&s[3]!=="exam").map(s=>({k:s[0],t:s[2],ty
 const topics=()=>TOP.concat(S.custom.map(c=>({k:c.id,t:c.t,ty:"own"})));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let SEL=null;
+const SHORT={"Basic emergency imaging: C-spine":"Imaging C-spine","Basic emergency imaging: CT brain":"Imaging CT brain","Basic emergency imaging: FAST":"Imaging FAST","First Aid Management of an Injured Patient (SIM)":"First Aid SIM","Emergency Care in Non-traumatic patients (SIM)":"Non-trauma SIM","Essential procedures of traumatic patients":"Trauma procedures","Bedside teaching & ER work":"Bedside ER","ER Tuesday Conference":"ER Conference","Ethic & Communication in ER":"Ethic & Comm","Emergency Airway Management":"Airway","การเปลี่ยนแปลงหลังการตายและการประมาณเวลาตาย":"เวลาตาย","บทนำนิติเวชศาสตร์ และกฎหมายชันสูตรพลิกศพ":"บทนำนิติเวช","การเขียนรายงานการชันสูตรบาดแผล":"รายงานบาดแผล","กฎหมายที่เกี่ยวข้องกับการแพทย์":"กฎหมายการแพทย์","สอบ First Aid & FAST":"สอบ First Aid/FAST","Final MEQ (5 ข้อ 2.5 ชม.)":"สอบ MEQ","Final MCQ (100 ข้อ 2 ชม.)":"สอบ MCQ","Final OSCE":"สอบ OSCE","กักตัวสอบ OSCE":"กักตัว OSCE","Child abuse & Sexual abuse":"Child/Sexual abuse","สารเสพติดและแอลกอฮอล์":"สารเสพติด/แอลกอฮอล์","การตายจากการขาดออกซิเจน":"ขาดออกซิเจน","การบาดเจ็บจากการจราจร":"บาดเจ็บจราจร","Organ specific injury":"Organ injury"};
+const short=t=>SHORT[t]||String(t).replace(/ emergency$/i,"");
+function openDay(k){
+  const cls=SES.filter(s=>sYmd(s[0])===k),sh=SH.find(s=>"2026-"+s[0]===k),pl=S.plan.filter(p=>p.d===k),hol=HOL[k];
+  let o=`<h3 class="px">${dLabel(k)}<button type="button" data-close>ปิด</button></h3>`;
+  if(hol)o+=`<div class="si"><div class="tm px">ทั้งวัน</div><div>🏖️ ${hol}</div></div>`;
+  o+=cls.map(s=>`<div class="si"><div class="tm px">${s[0].slice(5,7)}.${s[0].slice(7)}</div><div><span class="ty ${s[3]}">${TY[s[3]]}</span>${em(s[0])} <span class="ti">${esc(s[2])}</span>${s[4]?`<div class="who">${esc(s[4])}</div>`:""}</div></div>`).join("");
+  if(sh)o+=`<div class="si"><div class="tm px">เวร</div><div>🚑 เวร ER กลุ่ม C · ${sh[1]}</div></div>`;
+  if(pl.length)o+=`<div class="si"><div class="tm px">อ่าน</div><div>${pl.map(p=>`${p.x?"☑":"☐"} ${em(p.k)} ${esc(p.t)}`).join("<br>")}</div></div>`;
+  if(!cls.length&&!sh&&!pl.length&&!hol)o+=`<p class="note">วันนี้ว่าง ลากหัวข้อมาวางเพื่อวางแผนอ่านได้</p>`;
+  $("#sheetIn").innerHTML=o;$("#sheet").hidden=false;$("#sheetIn [data-close]").focus();
+}
 const GR=[["er","ER",o=>["lec","sgd","prac"].includes(o.ty)],["fo","นิติเวช",o=>o.ty==="forensic"],["own","อื่นๆ",o=>o.ty==="own"]];
 let GO={er:true,fo:false,own:true};
 try{const g=JSON.parse(localStorage.getItem("erquest-groups"));if(g)GO={...GO,...g}}catch(e){}
@@ -441,9 +465,9 @@ function renderCal(){
     h+=`<div class="day${hol||dw===0||dw===6?" hol":""}${k===td?" today":""}" data-d="${k}">
       <div class="dn px"><span>${TH[dw]} ${d.getDate()}${d.getMonth()===0?" ม.ค.":""}</span>${sh?'<span style="color:var(--mint)">C</span>':""}</div>
       ${hol?`<div class="cl exam">${hol}</div>`:""}
-      ${cls.map(s=>`<div class="cl${s[3]==="exam"?" exam":""}" title="${esc(s[2])}">${em(s[0])} ${s[0].slice(5,7)}.${s[0].slice(7)} ${esc(s[2])}</div>`).join("")}
+      ${cls.map(s=>`<div class="cl${s[3]==="exam"?" exam":""}" title="${esc(s[2])}"><b>${s[0].slice(5,7)}.${s[0].slice(7)}</b>${em(s[0])} ${esc(short(s[2]))}</div>`).join("")}
       ${sh?`<div class="cl shift">เวร ER ${sh[1]}</div>`:""}
-      ${plans.map(p=>`<div class="pl${p.x?" x":""}" data-p="${esc(p.id)}">${em(p.k)} ${esc(p.t)}<button type="button" data-rm="${esc(p.id)}" aria-label="เอาออก">x</button></div>`).join("")}
+      ${plans.map(p=>`<div class="pl${p.x?" x":""}" data-p="${esc(p.id)}">${em(p.k)} ${esc(short(p.t))}<button type="button" data-rm="${esc(p.id)}" aria-label="เอาออก">x</button></div>`).join("")}
     </div>`;
   }
   $("#cgrid").innerHTML=h;
@@ -496,7 +520,9 @@ $("#cal").addEventListener("click",e=>{if(noClick)return;
   const rm=e.target.closest("button[data-rm]");if(rm){S.plan=S.plan.filter(p=>p.id!==rm.dataset.rm);savePlan();renderCal();return}
   const tp=e.target.closest(".tp");if(tp){SEL=SEL===tp.dataset.k?null:tp.dataset.k;renderCal();return}
   const pl=e.target.closest(".pl");if(pl){const p=S.plan.find(x=>x.id===pl.dataset.p);if(p){p.x=!p.x;savePlan();renderCal()}return}
-  const day=e.target.closest(".day");if(day&&SEL){placeTopic(SEL,day.dataset.d);SEL=null;renderCal()}});
+  const day=e.target.closest(".day");if(!day)return;if(SEL){placeTopic(SEL,day.dataset.d);SEL=null;renderCal()}else openDay(day.dataset.d)});
+$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))$("#sheet").hidden=true});
+addEventListener("keydown",e=>{if(e.key==="Escape")$("#sheet").hidden=true});
 $("#tlist").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("details[data-g]");if(!d)return;GO[d.dataset.g]=d.open;try{localStorage.setItem("erquest-groups",JSON.stringify(GO))}catch(_){}},true);
 $("#hidePl").addEventListener("change",renderCal);
 $("#ckUn").addEventListener("change",renderCk);
