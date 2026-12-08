@@ -323,6 +323,8 @@ const SES=[
 ["1229-1500",4,"Feedback ครั้งที่ 2","other",""],
 ["1230-1230",4,"กักตัวสอบ OSCE","exam","บริเวณรถจำลองสีฟ้า โถงหน้าสาขาฯ ชั้น 12 · ถึงก่อน 12.30"],
 ["1230-1300",4,"Final OSCE","exam","ชั้น 12 สาขาวิชาเวชศาสตร์ฉุกเฉิน"]];
+const EMO={"1208-0800":"🧭","1208-0900":"📄","1208-1100":"🎤","1208-1330":"🦴","1208-1430":"🩻","1208-1530":"🔊","1209-0800":"☠️","1209-1000":"⚖️","1209-1300":"🔍","1209-1400":"🍬","1211-0900":"🚑","1211-1300":"⏳","1214-0800":"🍽️","1214-0930":"🫁","1214-1300":"❤️","1214-1500":"🔫","1215-0830":"💬","1215-1100":"🎤","1215-1300":"🪢","1215-1430":"🚑","1217-0900":"🫀","1217-1300":"🐍","1217-1500":"💥","1218-0900":"🌪️","1218-1300":"👶","1218-1430":"🗣️","1221-0900":"⛑️","1221-1300":"🌡️","1221-1430":"🔪","1222-0800":"🚑","1222-1100":"🎤","1222-1300":"🪪","1222-1500":"🚗","1223-0900":"👄","1223-1300":"🛡️","1224-0830":"🧰","1224-1030":"🧠","1224-1300":"🧵","1225-0900":"🎯","1225-1300":"🧸","1225-1500":"🍺","1228-0900":"🚑","1228-1300":"🏥","1229-0900":"✍️","1229-1300":"📋","1229-1500":"🗣️","1230-1230":"🔒","1230-1300":"🩺"};
+const em=k=>EMO[k]||"📌";
 const TY={lec:"Lecture",sgd:"SGD",prac:"Practical",forensic:"นิติเวช",exam:"สอบ",other:"ER"};
 const EX=[["First Aid & FAST","2026-12-25T09:00"],["MEQ + MCQ","2026-12-29T09:00"],["OSCE","2026-12-30T13:00"]];
 const SH=[["12-10","เย็น 18–22"],["12-12","กลางวัน 12–16"],["12-13","เย็น 18–22"],["12-16","เย็น 18–22"],["12-19","เย็น 18–22"],["12-20","กลางวัน 12–16"],["12-22","เย็น 18–22"],["12-25","เย็น 18–22"]];
@@ -368,7 +370,7 @@ function renderPlan(){
       const d=sDate(s[0]),st=S.study[s[0]]||{},ex=s[3]==="exam";
       return `<div class="ss box${ex?" ex":""}${s[0]===nextId?" now":""}" data-id="${s[0]}">
         <div class="tm px">${pad(d.getHours())}.${pad(d.getMinutes())}<span>${TH[d.getDay()]} ${d.getDate()} ธ.ค.</span></div>
-        <div><span class="ty ${s[3]}">${TY[s[3]]}</span><span class="ti">${esc(s[2])}</span><div class="who">${esc(s[4])}</div></div>
+        <div><span class="ty ${s[3]}">${TY[s[3]]}</span><span class="ti">${em(s[0])} ${esc(s[2])}</span><div class="who">${esc(s[4])}</div></div>
         ${ex?`<div class="tg"><button type="button" data-k="r" aria-pressed="${!!st.r}">${st.r?"พร้อมสอบ":"เตรียมตัว"}</button></div>`:`<div class="tg"><button type="button" data-k="p" aria-pressed="${!!st.p}">อ่านก่อน</button><button type="button" data-k="r" aria-pressed="${!!st.r}">ทบทวน</button></div>`}
         <input class="nt" data-k="n" value="${esc(st.n||"")}" placeholder="โน้ต / ประเด็นที่ อ. เน้น" aria-label="โน้ต ${esc(s[2])}">
       </div>`}).join("")}</div>`}).join("")||`<div class="empty box">ไม่มีคาบที่ตรงกับตัวกรองนี้ เก่งมาก!</div>`;
@@ -413,7 +415,7 @@ function renderCal(){
   $("#tlist").innerHTML=GR.map(([g,name,f])=>{const items=T.filter(f),placed=items.filter(o=>S.plan.some(p=>p.k===o.k)).length;
     const show=items.filter(o=>!hide||!S.plan.some(p=>p.k===o.k));
     const cards=show.map(o=>{const n=S.plan.filter(p=>p.k===o.k).length;
-      return `<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}">${g==="er"?`<span class="ty ${o.ty}">${TY[o.ty]}</span>`:""}<span>${esc(o.t)}</span><b class="n px">${n?"x"+n:""}</b></div>`}).join("");
+      return `<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}">${g==="er"?`<span class="ty ${o.ty}">${TY[o.ty]}</span>`:""}<span>${em(o.k)} ${esc(o.t)}</span><b class="n px">${n?"x"+n:""}</b></div>`}).join("");
     return `<details class="tg2" data-g="${g}"${GO[g]?" open":""}><summary class="px">${name}<span>${placed}/${items.length}</span></summary><div class="tgi">${cards||`<p class="note" style="margin:0">${items.length?"วางครบทุกหัวข้อแล้ว":"ยังไม่มี เพิ่มจากช่องด้านบน"}</p>`}</div></details>`}).join("");
   const td=ymd(new Date()),start=new Date(2026,11,7);
   let h=["จ","อ","พ","พฤ","ศ","ส","อา"].map(x=>`<div class="dh px">${x}</div>`).join("");
@@ -425,9 +427,9 @@ function renderCal(){
     h+=`<div class="day${hol||dw===0||dw===6?" hol":""}${k===td?" today":""}" data-d="${k}">
       <div class="dn px"><span>${TH[dw]} ${d.getDate()}${d.getMonth()===0?" ม.ค.":""}</span>${sh?'<span style="color:var(--mint)">C</span>':""}</div>
       ${hol?`<div class="cl exam">${hol}</div>`:""}
-      ${cls.map(s=>`<div class="cl${s[3]==="exam"?" exam":""}" title="${esc(s[2])}">${s[0].slice(5,7)}.${s[0].slice(7)} ${esc(s[2])}</div>`).join("")}
+      ${cls.map(s=>`<div class="cl${s[3]==="exam"?" exam":""}" title="${esc(s[2])}">${em(s[0])} ${s[0].slice(5,7)}.${s[0].slice(7)} ${esc(s[2])}</div>`).join("")}
       ${sh?`<div class="cl shift">เวร ER ${sh[1]}</div>`:""}
-      ${plans.map(p=>`<div class="pl${p.x?" x":""}" data-p="${esc(p.id)}">${esc(p.t)}<button type="button" data-rm="${esc(p.id)}" aria-label="เอาออก">x</button></div>`).join("")}
+      ${plans.map(p=>`<div class="pl${p.x?" x":""}" data-p="${esc(p.id)}">${em(p.k)} ${esc(p.t)}<button type="button" data-rm="${esc(p.id)}" aria-label="เอาออก">x</button></div>`).join("")}
     </div>`;
   }
   $("#cgrid").innerHTML=h;
