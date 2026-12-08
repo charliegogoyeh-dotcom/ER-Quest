@@ -165,7 +165,14 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .add{display:flex;gap:6px;margin-bottom:12px}
 .add input{flex:1;min-height:40px;padding:6px 8px;border:3px solid var(--line);background:var(--bg);font-size:16px}
 .add button{min-height:40px;padding:4px 10px;border:3px solid var(--line);background:var(--yel);color:#2b2140;font-size:13px}
-.tlist{display:flex;flex-direction:column;gap:8px}
+.tg2{border:3px solid var(--line);background:var(--bg);margin-bottom:8px}
+.tg2 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px;min-height:44px;font-size:10px;line-height:1.5;background:var(--card)}
+.tg2 summary::-webkit-details-marker{display:none}
+.tg2 summary::before{content:"+";color:var(--red)}.tg2[open] summary::before{content:"-"}
+.tg2 summary span{margin-left:auto;color:var(--mute)}
+.tgi{display:flex;flex-direction:column;gap:8px;padding:8px}
+.hp{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 10px;min-height:32px}
+.hp input{width:18px;height:18px}
 .tp,.pl{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .tp{display:flex;gap:6px;align-items:center;padding:8px;border:3px solid var(--line);background:var(--card);font-size:14px;line-height:1.3}
 .tp .ty{flex:none}
@@ -186,7 +193,7 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .pl.x{background:var(--mint);text-decoration:line-through}
 .pl button{position:absolute;right:0;top:0;bottom:0;width:22px;border:0;background:transparent;color:#2b2140;font-size:13px;padding:0}
 .ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:rotate(-3deg);box-shadow:4px 4px 0 var(--line);margin:0}
-@media(max-width:820px){.calw{grid-template-columns:minmax(0,1fr)}.tray{top:70px;z-index:4;max-height:none;padding:8px}.tlist{flex-direction:row;overflow-x:auto;padding-bottom:4px}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px}.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
+@media(max-width:820px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px}.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
 </style>
 <section class="pane wrap" id="cal" hidden>
   <h2 class="px">ปฏิทินอ่านหนังสือ</h2>
@@ -195,6 +202,7 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
     <aside class="tray box">
       <h3 class="px">หัวข้อ</h3>
       <form class="add" id="addT"><input id="tIn" maxlength="80" placeholder="เพิ่มหัวข้อเอง" aria-label="เพิ่มหัวข้อเอง"><button type="submit">เพิ่ม</button></form>
+      <label class="hp"><input type="checkbox" id="hidePl"> ซ่อนหัวข้อที่วางแล้ว</label>
       <div class="tlist" id="tlist"></div>
     </aside>
     <div><p class="hint" id="hint"></p><div class="cgrid" id="cgrid"></div></div>
@@ -397,9 +405,16 @@ const TOP=SES.filter(s=>s[3]!=="other"&&s[3]!=="exam").map(s=>({k:s[0],t:s[2],ty
 const topics=()=>TOP.concat(S.custom.map(c=>({k:c.id,t:c.t,ty:"own"})));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let SEL=null;
+const GR=[["er","ER",o=>["lec","sgd","prac"].includes(o.ty)],["fo","นิติเวช",o=>o.ty==="forensic"],["own","อื่นๆ",o=>o.ty==="own"]];
+let GO={er:true,fo:false,own:true};
+try{const g=JSON.parse(localStorage.getItem("erquest-groups"));if(g)GO={...GO,...g}}catch(e){}
 function renderCal(){
-  $("#tlist").innerHTML=topics().map(o=>{const n=S.plan.filter(p=>p.k===o.k).length;
-    return `<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}"><span class="ty ${o.ty}">${o.ty==="own"?"ของฉัน":TY[o.ty]}</span><span>${esc(o.t)}</span><b class="n px">${n?"x"+n:""}</b></div>`}).join("");
+  const hide=$("#hidePl").checked,T=topics();
+  $("#tlist").innerHTML=GR.map(([g,name,f])=>{const items=T.filter(f),placed=items.filter(o=>S.plan.some(p=>p.k===o.k)).length;
+    const show=items.filter(o=>!hide||!S.plan.some(p=>p.k===o.k));
+    const cards=show.map(o=>{const n=S.plan.filter(p=>p.k===o.k).length;
+      return `<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}">${g==="er"?`<span class="ty ${o.ty}">${TY[o.ty]}</span>`:""}<span>${esc(o.t)}</span><b class="n px">${n?"x"+n:""}</b></div>`}).join("");
+    return `<details class="tg2" data-g="${g}"${GO[g]?" open":""}><summary class="px">${name}<span>${placed}/${items.length}</span></summary><div class="tgi">${cards||`<p class="note" style="margin:0">${items.length?"วางครบทุกหัวข้อแล้ว":"ยังไม่มี เพิ่มจากช่องด้านบน"}</p>`}</div></details>`}).join("");
   const td=ymd(new Date()),start=new Date(2026,11,7);
   let h=["จ","อ","พ","พฤ","ศ","ส","อา"].map(x=>`<div class="dh px">${x}</div>`).join("");
   for(let i=0;i<28;i++){
@@ -444,7 +459,9 @@ $("#cal").addEventListener("click",e=>{if(noClick)return;
   const tp=e.target.closest(".tp");if(tp){SEL=SEL===tp.dataset.k?null:tp.dataset.k;renderCal();return}
   const pl=e.target.closest(".pl");if(pl){const p=S.plan.find(x=>x.id===pl.dataset.p);if(p){p.x=!p.x;savePlan();renderCal()}return}
   const day=e.target.closest(".day");if(day&&SEL){placeTopic(SEL,day.dataset.d);SEL=null;renderCal()}});
-$("#addT").addEventListener("submit",e=>{e.preventDefault();const t=$("#tIn").value.trim();if(!t)return;S.custom.push({id:uid("c"),t:t.slice(0,80)});$("#tIn").value="";savePlan();renderCal()});
+$("#tlist").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("details[data-g]");if(!d)return;GO[d.dataset.g]=d.open;try{localStorage.setItem("erquest-groups",JSON.stringify(GO))}catch(_){}},true);
+$("#hidePl").addEventListener("change",renderCal);
+$("#addT").addEventListener("submit",e=>{e.preventDefault();GO.own=true;const t=$("#tIn").value.trim();if(!t)return;S.custom.push({id:uid("c"),t:t.slice(0,80)});$("#tIn").value="";savePlan();renderCal()});
 
 function all(){hud();renderPlan();renderCal();renderProcs();renderLog()}
 
