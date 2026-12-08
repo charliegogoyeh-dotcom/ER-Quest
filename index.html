@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ER Quest Dashboard</title>
+<meta name="claude:search" content="An 8-bit pixel-art study dashboard for an emergency medicine clerkship block, with a flashing ambulance header and siren button. It tracks pre-reading and review for each teaching session, counts down to exams, lists ER shifts, and keeps a procedure logbook with date, HN and notes that fills a requirement checklist. Similar to a retro game quest log or a medical student e-logbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Mitr:wght@300;400;600&display=swap">
+<style>
+/* VOICE: cheerful retro game, playful but exact — a study quest log
+   IDEA: a NES-era game HUD for an ER block: quests (sessions), loot (procedures), save file (logbook)
+   PICTURE: pixel ambulance racing on a road, siren flashing red/blue, WEE-OO bubble
+   COLOUR+TYPE: sky blue field, siren red + blue, bubblegum pink, lemon, mint; Press Start 2P + Mitr
+   LAYOUT: hero band with ambulance + HUD stats, sticky pixel tabs, one panel per tab */
+:root{color-scheme:light dark;--bg:light-dark(#dff4ff,#17123a);--sky:light-dark(#8fd8ff,#2a2266);--ink:light-dark(#2b2140,#f4efff);--card:light-dark(#ffffff,#241d52);--mute:light-dark(#6c6388,#b8afd8);--red:#ff3b5c;--blue:#3d7bff;--pink:#ff7eb6;--yel:#ffd23f;--mint:#3fe0a8;--line:light-dark(#2b2140,#0b0820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mitr,system-ui,sans-serif;font-weight:300;overflow-x:clip}
+.px{font-family:"Press Start 2P",Mitr,monospace;font-weight:400;letter-spacing:0}
+.box{background:var(--card);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px dashed var(--pink);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--sky);border-bottom:4px solid var(--line);position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding-block:28px 0}
+.hero h1{font-size:clamp(22px,3.4vw,36px);line-height:1.3;margin:0 0 10px}
+.hero h1 span{color:var(--red)}
+.sub{margin:0 0 16px;color:var(--ink)}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.hud div{padding:10px}
+.hud b{display:block;font-size:clamp(14px,2vw,20px);margin-bottom:6px}
+.hud small{font-size:13px;color:var(--mute)}
+.bar{height:10px;border:2px solid var(--line);background:light-dark(#eee,#120e2e);margin-top:6px}
+.bar i{display:block;height:100%;background:var(--mint)}
+.stage{position:relative;height:clamp(200px,28vw,280px)}
+.amb{position:absolute;left:8%;bottom:46px;width:min(78%,360px);image-rendering:pixelated;animation:bump .5s steps(2) infinite}
+.amb svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.s1{animation:flashA .5s steps(1) infinite}.s2{animation:flashB .5s steps(1) infinite}
+.glow{position:absolute;left:calc(8% + min(78%,360px)*.2);bottom:calc(46px + min(78%,360px)*.5);width:min(30%,130px);aspect-ratio:1;border-radius:50%;filter:blur(18px);opacity:.55;animation:glow .5s steps(1) infinite}
+.bubble{position:absolute;right:4%;top:14px;padding:10px 12px;font-size:12px;background:var(--yel);color:#2b2140}
+.road{position:absolute;left:-40px;right:-40px;bottom:0;height:46px;background:#3a3358;border-top:4px solid var(--line)}
+.road::after{content:"";position:absolute;left:0;right:0;top:19px;height:6px;background:repeating-linear-gradient(90deg,var(--yel) 0 36px,transparent 36px 72px);animation:road .4s linear infinite}
+@keyframes bump{50%{transform:translateY(-3px)}}
+@keyframes flashA{50%{fill:var(--blue)}}@keyframes flashB{50%{fill:var(--red)}}
+@keyframes glow{0%{background:var(--red)}50%{background:var(--blue)}}
+@keyframes road{to{transform:translateX(-72px)}}
+.siren{margin-left:8px;padding:10px 14px;background:var(--red);color:#fff;border:3px solid var(--line);box-shadow:3px 3px 0 var(--line);font-size:11px}
+.siren:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1 class="px">ER <span>QUEST</span></h1>
+      <p class="sub">Emergency Medicine & Accident · กอง 9 · 7 ธ.ค. 69 – 1 ม.ค. 70 <button class="siren px" id="sirenBtn" type="button">หวอ!</button></p>
+      <div class="hud">
+        <div class="box"><b class="px" id="hExam">–</b><small id="hExamL">สอบถัดไป</small></div>
+        <div class="box"><b class="px" id="hStudy">0%</b><small>ทบทวนแล้ว</small><div class="bar"><i id="hStudyB" style="width:0"></i></div></div>
+        <div class="box"><b class="px" id="hProc">0/75</b><small>หัตถการครบ</small><div class="bar"><i id="hProcB" style="width:0"></i></div></div>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="bubble box px">WEE-OO!</div>
+      <div class="glow"></div>
+      <div class="amb"><svg viewBox="0 0 40 22">
+        <rect x="9" y="3" width="10" height="1" fill="#2b2140"/>
+        <rect class="s1" x="10" y="0" width="4" height="3" fill="#ff3b5c"/><rect class="s2" x="14" y="0" width="4" height="3" fill="#3d7bff"/>
+        <rect x="1" y="4" width="26" height="14" fill="#2b2140"/><rect x="2" y="5" width="24" height="12" fill="#fff"/>
+        <rect x="26" y="8" width="12" height="10" fill="#2b2140"/><rect x="27" y="9" width="10" height="8" fill="#fff"/>
+        <rect x="37" y="12" width="2" height="6" fill="#2b2140"/><rect x="37" y="13" width="1" height="2" fill="#ffd23f"/>
+        <rect x="29" y="10" width="7" height="4" fill="#8fd8ff"/><rect x="30" y="10" width="2" height="1" fill="#fff"/>
+        <rect x="4" y="7" width="4" height="3" fill="#8fd8ff"/>
+        <rect x="2" y="13" width="35" height="2" fill="#ff3b5c"/>
+        <rect x="12" y="7" width="2" height="6" fill="#ff3b5c"/><rect x="10" y="9" width="6" height="2" fill="#ff3b5c"/>
+        <rect x="18" y="6" width="6" height="1" fill="#ff7eb6"/>
+        <rect x="5" y="16" width="6" height="5" fill="#2b2140"/><rect x="7" y="17" width="2" height="2" fill="#c9c3dc"/>
+        <rect x="28" y="16" width="6" height="5" fill="#2b2140"/><rect x="30" y="17" width="2" height="2" fill="#c9c3dc"/>
+      </svg></div>
+      <div class="road"></div>
+    </div>
+  </div>
+</header>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:8px;padding-block:10px;overflow-x:auto;align-items:center}
+nav.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:12px 14px;font-size:11px;border:3px solid var(--line);background:var(--card)}
+nav.tabs a[aria-current=page]{background:var(--pink);color:#2b2140;box-shadow:3px 3px 0 var(--line)}
+.save{margin-left:auto;flex:none;font-size:13px;color:var(--mute)}
+section.pane{padding-block:24px 60px}
+section.pane[hidden]{display:none}
+h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
+.lead{margin:0 0 18px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{padding:10px 12px;min-height:44px;border:3px solid var(--line);background:var(--card);font-size:14px}
+.chip[aria-pressed=true]{background:var(--yel);color:#2b2140}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<nav class="tabs"><div class="wrap">
+  <a class="px" href="#plan" data-t="plan">แผนอ่าน</a>
+  <a class="px" href="#procs" data-t="procs">หัตถการ</a>
+  <a class="px" href="#log" data-t="log">LOGBOOK</a>
+  <span class="save" id="saveSt">บันทึก: เครื่องนี้</span>
+</div></nav>
+
+<style>
+.exams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:22px}
+.exam{padding:14px}
+.exam .d{font-size:clamp(20px,3vw,28px);color:var(--red);margin:4px 0}
+.exam.done .d{color:var(--mute)}
+.shifts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.sh{padding:8px 10px;font-size:13px;border:3px solid var(--line);background:light-dark(#e6fff5,#163a3a)}
+.sh.past{opacity:.45;text-decoration:line-through}
+.sh.today{background:var(--yel);color:#2b2140}
+.week{margin-bottom:26px}
+.wk{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.wk h3{margin:0;font-size:12px;flex:none}
+.wk .bar{flex:1;max-width:260px;margin:0}
+.wk small{color:var(--mute);font-size:13px}
+.ss{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:6px 14px;padding:12px 14px;margin-bottom:10px;align-items:start}
+.ss.now{background:light-dark(#fff6cc,#3b3366)}
+.ss.ex{background:light-dark(#ffe3ee,#4a2346)}
+.tm{font-size:11px;line-height:1.7}
+.tm span{display:block;color:var(--mute);font-family:Mitr;font-size:13px}
+.ti{font-weight:400}
+.ty{display:inline-block;font-size:12px;padding:0 6px;margin-right:6px;border:2px solid var(--line);background:var(--mint);color:#2b2140}
+.ty.lec{background:var(--pink)}.ty.sgd{background:var(--yel)}.ty.prac{background:#9fc2ff}.ty.exam{background:var(--red);color:#fff}.ty.forensic{background:#c9a8ff}
+.who{font-size:13px;color:var(--mute)}
+.tg{display:flex;gap:6px}
+.tg button{min-height:44px;padding:6px 10px;border:3px solid var(--line);background:var(--card);font-size:13px;white-space:nowrap}
+.tg button[aria-pressed=true]{background:var(--mint);color:#2b2140}
+.nt{grid-column:2/4;width:100%;padding:8px 10px;border:2px dashed var(--mute);background:transparent;font-size:16px}
+@media(max-width:600px){.ss{grid-template-columns:minmax(0,1fr)}.tm span{display:inline;margin-left:8px}.nt{grid-column:auto}}
+</style>
+<main>
+<section class="pane wrap" id="plan">
+  <h2 class="px">แผนอ่าน & สอบ</h2>
+  <p class="lead">ติ๊ก "อ่านก่อน" ก่อนเข้าคาบ และ "ทบทวน" หลังเรียน จดประเด็นที่ อ. เน้นไว้ในช่องโน้ต</p>
+  <div class="exams" id="exams"></div>
+  <h3 class="px" style="font-size:12px;margin:0 0 10px">เวร ER กลุ่ม C</h3>
+  <div class="shifts" id="shifts"></div>
+  <div class="chips" id="pf">
+    <button class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button>
+    <button class="chip" data-f="todo" aria-pressed="false">ยังไม่ทบทวน</button>
+    <button class="chip" data-f="core" aria-pressed="false">Lecture + SGD</button>
+    <button class="chip" data-f="forensic" aria-pressed="false">นิติเวช</button>
+  </div>
+  <div id="weeks"></div>
+  <p class="note">ข้อมูลคาบจากตารางกอง 9 ฉบับปรับปรุง 4/12/2026 · เวรตามตารางเดิมก่อนแลกเวร</p>
+</section>
+
+<style>
+.ptop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.ptop input{flex:1 1 220px;min-height:44px;padding:8px 12px;border:3px solid var(--line);background:var(--card);font-size:16px}
+.grp{font-size:12px;margin:22px 0 10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pc{padding:12px;display:flex;flex-direction:column;gap:8px}
+.pc.ok{background:light-dark(#e3fff3,#173d36)}
+.pn{font-weight:400;line-height:1.35}
+.lv{display:flex;flex-wrap:wrap;gap:6px}
+.lv span{font-size:13px;padding:2px 8px;border:2px solid var(--line);background:light-dark(#f4f1fb,#1a1440);white-space:nowrap}
+.lv span.met{background:var(--mint);color:#2b2140}
+.pc button{align-self:flex-start;min-height:40px;padding:6px 12px;border:3px solid var(--line);background:var(--yel);color:#2b2140;font-size:13px}
+.empty{padding:20px;text-align:center;color:var(--mute)}
+</style>
+<section class="pane wrap" id="procs" hidden>
+  <h2 class="px">หัตถการ E-Log</h2>
+  <p class="lead">ตัวเลขนับจาก Logbook อัตโนมัติ กด "+ Log" เพื่อบันทึกเคสใหม่ของหัตถการนั้น</p>
+  <div class="ptop">
+    <input id="pq" type="search" placeholder="ค้นหาหัตถการ…" aria-label="ค้นหาหัตถการ">
+    <div class="chips" id="pk" style="margin:0">
+      <button class="chip" data-k="left" aria-pressed="true">ยังไม่ครบ</button>
+      <button class="chip" data-k="all" aria-pressed="false">ทั้งหมด</button>
+    </div>
+  </div>
+  <div id="plist"></div>
+  <p class="note">S = SIM · O = Observe · A = Assist · P = Perform (supervised) · จำนวนขั้นต่ำตาม E-Log rotation เวชศาสตร์ฉุกเฉินฯ</p>
+</section>
+
+<style>
+.lform{padding:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.lform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.lform .w2{grid-column:span 2}.lform .w4{grid-column:1/-1}
+.lform input,.lform select,.lform textarea{min-height:44px;padding:8px 10px;border:3px solid var(--line);background:var(--bg);font-size:16px;color:var(--ink)}
+.lform textarea{min-height:64px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.go{min-height:46px;padding:10px 18px;border:3px solid var(--line);background:var(--pink);color:#2b2140;box-shadow:3px 3px 0 var(--line);font-size:12px}
+.ghost{min-height:44px;padding:8px 14px;border:3px solid var(--line);background:var(--card);font-size:14px}
+.msg{font-size:14px;color:var(--mute)}
+.day{font-size:11px;margin:20px 0 8px}
+.le{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;margin-bottom:8px}
+.le .hn{font-size:13px;white-space:nowrap}
+.le .nn{grid-column:1/-1;font-size:14px;color:var(--mute);white-space:pre-wrap}
+.le button{min-height:40px;padding:4px 10px;border:2px solid var(--line);background:transparent;font-size:13px}
+.le button.arm{background:var(--red);color:#fff}
+@media(max-width:600px){.lform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lform .w2,.lform .w4{grid-column:1/-1}}
+</style>
+<section class="pane wrap" id="log" hidden>
+  <h2 class="px">LOGBOOK</h2>
+  <p class="lead">จดเคสทันทีระหว่างเวร แล้วค่อยกรอกเข้า E-Log ทีหลัง</p>
+  <form class="lform box" id="lf">
+    <label>วันที่<input type="date" id="fd" required></label>
+    <label>HN<input id="fh" inputmode="numeric" autocomplete="off" placeholder="เช่น 1234567"></label>
+    <label class="w2">ระดับ<select id="fl"><option value="O">Observe</option><option value="A">Assist</option><option value="P">Perform (supervised)</option><option value="S">SIM</option></select></label>
+    <label class="w4">หัตถการ<select id="fp" required></select></label>
+    <label class="w4">Note<textarea id="fn" placeholder="Dx, อาจารย์/แพทย์ที่ดูแล, สิ่งที่ได้เรียนรู้"></textarea></label>
+    <div class="acts w4"><button class="go px" type="submit">+ SAVE</button><span class="msg" id="fmsg"></span></div>
+  </form>
+  <div class="acts"><button class="ghost" id="cpy" type="button">คัดลอกทั้งหมดเป็นข้อความ</button><span class="msg" id="cmsg"></span></div>
+  <div id="llist"></div>
+</section>
+</main>
+
+<script>
+{
+const SES=[
+["1208-0800",1,"Orientation","other","อ.ธีรนัย · ZOOM"],
+["1208-0900",1,"การเขียนรายงานการชันสูตรบาดแผล","forensic","Bedside นิติเวช · อ.วิฐู · ห้องประชุมองค์กรแพทย์ ชั้น 2"],
+["1208-1100",1,"ER Tuesday Conference","other","ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1208-1330",1,"Basic emergency imaging: C-spine","lec","อ.ฐิติเทพ · ห้องเก็บเอกสาร ส.ER ชั้น 12"],
+["1208-1430",1,"Basic emergency imaging: CT brain","prac","อ.ฐิติเทพ · ห้องเก็บเอกสาร ส.ER ชั้น 12"],
+["1208-1530",1,"Basic emergency imaging: FAST","prac","อ.คณิน · ห้อง Ultrasound No7 ชั้น 1 x-ray"],
+["1209-0800",1,"Toxicology emergency","sgd","อ.ณัฐมนต์ · ห้องบรรยาย 3 ส.ER ชั้น 12"],
+["1209-1000",1,"กฎหมายที่เกี่ยวข้องกับการแพทย์","forensic","Case นิติเวช · อ.วิฐู · ห้องประชุมองค์กรแพทย์ ชั้น 2"],
+["1209-1300",1,"บทนำนิติเวชศาสตร์ และกฎหมายชันสูตรพลิกศพ","forensic","Lecture นิติเวช · อ.วิฐู · ห้องเก็บเอกสาร ส.ER ชั้น 12"],
+["1209-1400",1,"Endocrine emergency","lec","อ.รักชนก · ห้องบรรยาย 3 ส.ER ชั้น 12"],
+["1211-0900",1,"Bedside teaching & ER work","other","อ.ณัฐมนต์ · ห้องฉุกเฉิน"],
+["1211-1300",1,"การเปลี่ยนแปลงหลังการตายและการประมาณเวลาตาย","forensic","Bedside นิติเวช · อ.โกเมศ · ห้องประชุม 2 ชั้น 4 พยาธิฯ"],
+["1214-0800",2,"GI emergency","sgd","อ.ธัมพรรษ · ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1214-0930",2,"Respiratory emergency","sgd","อ.ธัมพรรษ · ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1214-1300",2,"Cardiovascular emergency","lec","อ.ฉัตรภัสร์ · ห้องบรรยาย 3 ส.ER ชั้น 12"],
+["1214-1500",2,"บาดแผลกระสุนปืน","forensic","Lecture นิติเวช · อ.กิตติศักดิ์ · ห้องประชุม 2 ชั้น 4 พยาธิฯ"],
+["1215-0830",2,"Ethic & Communication in ER","sgd","อ.อาอัยซะห์ · ห้องบรรยาย 3 ส.ER ชั้น 12"],
+["1215-1100",2,"ER Tuesday Conference","other","ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1215-1300",2,"การตายจากการขาดออกซิเจน","forensic","Bedside นิติเวช · อ.วิระชัย · ห้องบรรยาย 3 ส.ER ชั้น 12"],
+["1215-1430",2,"Bedside teaching & ER work","other","อ.ประสิทธิ์ · ห้องฉุกเฉิน"],
+["1217-0900",2,"Basic resuscitation","prac","อ.กัณฐิกา · ห้องหัตถการ 2 ส.ER ชั้น 12"],
+["1217-1300",2,"Bites & Stings","lec","อ.กัณฐิกา · ห้องประชุม ส.ER ชั้น 12"],
+["1217-1500",2,"Organ specific injury","sgd","อ.อรชุดา · ห้องบรรยาย ส.ศัลยฯ ชั้น 14"],
+["1218-0900",2,"Disaster","prac","อ.ประสิทธิ์ · ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1218-1300",2,"Pediatric emergency","lec","อ.ธีรนัย · ห้องบรรยาย 3 ส.ER ชั้น 12"],
+["1218-1430",2,"Feedback ครั้งที่ 1","other",""],
+["1221-0900",3,"First Aid Management of an Injured Patient (SIM)","prac","อ.อาอัยซะห์ · ห้อง 615 ศูนย์ SIM ชั้น 6"],
+["1221-1300",3,"Environmental emergency","lec","อ.ธนวินท์ · ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1221-1430",3,"บาดแผล","forensic","Bedside นิติเวช · อ.กิตติศักดิ์ · ห้องประชุม 2 ชั้น 4 พยาธิฯ"],
+["1222-0800",3,"Bedside teaching & ER work","other","อ.รักชนก · ห้องฉุกเฉิน"],
+["1222-1100",3,"ER Tuesday Conference","other","ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1222-1300",3,"การระบุตัวบุคคล","forensic","Case นิติเวช · อ.โกเมศ · ห้องประชุม 1 ชั้น 4 พยาธิฯ"],
+["1222-1500",3,"การบาดเจ็บจากการจราจร","forensic","Case นิติเวช · อ.วิระชัย · ห้องประชุม 1 ชั้น 4 พยาธิฯ"],
+["1223-0900",3,"Emergency Airway Management","prac","อ.วสุนทราภรณ์ · ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1223-1300",3,"Rape","lec","อ.วสุนทราภรณ์ · ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1224-0830",3,"Essential procedures of traumatic patients","prac","อ.ศิริวิมล · ห้องประชุม ส.ER ชั้น 12"],
+["1224-1030",3,"Neurologic emergency","lec","อ.ศิริวิมล · ห้องประชุม ส.ER ชั้น 12"],
+["1224-1300",3,"ฝึกซ้อมหัตถการ","prac","ห้องหัตถการ 1 & 2"],
+["1225-0900",3,"สอบ First Aid & FAST","exam","คนละ 10 นาที · ห้องหัตถการ 1 · รอที่ห้องประชุม ส.ER ชั้น 12"],
+["1225-1300",3,"Child abuse & Sexual abuse","forensic","Case discussion · อ.กิตติศักดิ์ · ห้องประชุม 2 ชั้น 4 พยาธิฯ"],
+["1225-1500",3,"สารเสพติดและแอลกอฮอล์","forensic","Lecture นิติเวช · อ.วิระชัย · ห้องประชุม 2 ชั้น 4 พยาธิฯ"],
+["1228-0900",4,"Bedside teaching & ER work","other","อ.ฉัตรภัสร์ · ห้องฉุกเฉิน"],
+["1228-1300",4,"Emergency Care in Non-traumatic patients (SIM)","prac","อ.ไวณิก · ห้อง 615 ศูนย์ SIM ชั้น 6"],
+["1229-0900",4,"Final MEQ (5 ข้อ 2.5 ชม.)","exam","ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1229-1300",4,"Final MCQ (100 ข้อ 2 ชม.)","exam","ห้องการเรียนการสอน ส.ER ชั้น 12"],
+["1229-1500",4,"Feedback ครั้งที่ 2","other",""],
+["1230-1230",4,"กักตัวสอบ OSCE","exam","บริเวณรถจำลองสีฟ้า โถงหน้าสาขาฯ ชั้น 12 · ถึงก่อน 12.30"],
+["1230-1300",4,"Final OSCE","exam","ชั้น 12 สาขาวิชาเวชศาสตร์ฉุกเฉิน"]];
+const TY={lec:"Lecture",sgd:"SGD",prac:"Practical",forensic:"นิติเวช",exam:"สอบ",other:"ER"};
+const EX=[["First Aid & FAST","2026-12-25T09:00"],["MEQ + MCQ","2026-12-29T09:00"],["OSCE","2026-12-30T13:00"]];
+const SH=[["12-10","เย็น 18–22"],["12-12","กลางวัน 12–16"],["12-13","เย็น 18–22"],["12-16","เย็น 18–22"],["12-19","เย็น 18–22"],["12-20","กลางวัน 12–16"],["12-22","เย็น 18–22"],["12-25","เย็น 18–22"]];
+const PR=[["Advanced cardio-pulmonary resuscitation (adult)",1,2,2,0],["Advanced cardio-pulmonary resuscitation (children)",0,1,1,0],["Advanced trauma life support",1,2,2,0],["Bag-mask ventilation",5,2,2,2],["Basic mechanical ventilation",0,2,0,0],["Aspiration of bursa (elbow, ankle)",0,0,1,0],["Anterior nasal packing",0,1,0,0],["Blood and blood component transfusion",0,2,0,0],["Examination and interpretation: blood smear",0,0,2,0],["Examination and interpretation: CSF",0,0,1,0],["Examination and interpretation: stool",0,0,2,0],["Examination and interpretation: urine",0,0,2,0],["Examination: eye and vision",0,0,2,0],["Examination: fundoscopy",0,0,2,0],["Examination: otoscopy",0,0,2,0],["Examination: rectal",0,0,2,0],["High flow nasal cannula",0,2,0,0],["Incision and drainage",0,2,1,0],["Injection: intradermal",0,2,0,0],["Injection: intramuscular",0,2,0,0],["Injection: intravenous",0,2,0,0],["Injection: subcutaneous",0,2,0,0],["Intercostal drainage",0,2,0,0],["Intraosseous access",0,1,0,0],["Joint aspiration, other than knee joint",0,1,0,0],["Local infiltration and digital nerve block",0,2,0,0],["Lumbar puncture (adult)",0,1,0,0],["Lumbar puncture (children)",0,1,0,0],["Measurement of central venous pressure",0,2,0,0],["Neonatal resuscitation",0,1,0,0],["Oxygen therapy",3,5,2,2],["Radial artery puncture for blood gas analysis",0,2,2,2],["Tracheostomy",0,1,0,0],["Ultrasonography, gravid uterus",0,1,0,0],["Venipuncture",0,2,2,0],["Basic trauma life support",5,2,2,2],["Abdominal paracentesis",0,2,2,0],["Defibrillation",2,2,1,0],["Aspiration of pneumothorax",0,1,0,0],["Basic cardio-pulmonary resuscitation",5,2,2,0],["Bladder irrigation",0,1,0,0],["Cervical collar application",5,2,1,0],["Cervical spine and pelvic traction",0,2,0,0],["Closed reduction of simple fractures",0,1,0,0],["Debridement of wound",0,2,0,0],["Electrocardiography 12 leads",0,0,1,1],["Endotracheal tube intubation (adult)",2,2,0,0],["Endotracheal tube intubation (children)",0,1,0,0],["Examination: abdomen",5,0,0,5],["Examination: cardiovascular",5,0,0,5],["Examination: chest",0,0,0,5],["Examination: ear nose throat",0,0,0,5],["Examination: mental status",0,0,0,3],["Intravenous fluid infusion",0,2,0,0],["Examination: musculoskeletal",0,0,0,3],["Examination: neurologic",0,0,0,3],["External splinting",0,1,0,1],["FAST ultrasound in trauma",5,3,2,2],["First aid management of injured patient",5,2,2,0],["Irrigation of eye",0,1,0,0],["Joint aspiration, knee",0,1,0,0],["Nasogastric intubation and related procedures (gastric gavage, lavage)",0,1,0,0],["Pleural paracentesis (thoracentesis)",0,1,0,0],["Removal of foreign body from conjunctiva (simple case)",0,1,1,0],["Removal of foreign body from ear (simple case)",0,1,1,0],["Removal of foreign body from nose (simple case)",0,1,1,0],["Removal of foreign body from throat (simple case)",0,1,1,0],["Tepid sponge",0,2,2,2],["Removal of nail or nail fold",0,1,1,0],["Suture",0,1,1,1],["Transcutaneous pacing",2,1,1,0],["Urethral catheterization",0,2,1,0],["Venesection or central venous catheterization",0,1,0,0],["Tourniquet for hemostasis",0,1,0,0],["Wound dressing",0,2,2,1]];
+const LV=["S","O","A","P"],LVN={S:"SIM",O:"Observe",A:"Assist",P:"Perform"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const TH=["อา","จ","อ","พ","พฤ","ศ","ส"];
+const sDate=id=>new Date(2026,+id.slice(0,2)-1,+id.slice(2,4),+id.slice(5,7),+id.slice(7,9));
+const LS="erquest-v1";
+let S={study:{},logs:[]};
+try{const l=JSON.parse(localStorage.getItem(LS));if(l&&typeof l==="object")S={study:l.study||{},logs:Array.isArray(l.logs)?l.logs:[]}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+let F="all",PK="left",PQ="";
+
+function counts(){const c={};for(const l of S.logs){(c[l.proc]??={S:0,O:0,A:0,P:0})[l.lvl]++}return c}
+function procOK(p,c){return LV.every((k,i)=>!p[i+1]||((c[p[0]]||{})[k]||0)>=p[i+1])}
+
+function hud(){
+  const now=new Date(),nx=EX.find(e=>new Date(e[1])>now);
+  if(nx){const d=Math.ceil((new Date(nx[1])-now)/864e5);$("#hExam").textContent="D-"+d;$("#hExamL").textContent=nx[0]}
+  else{$("#hExam").textContent="CLEAR";$("#hExamL").textContent="สอบครบแล้ว"}
+  const rv=SES.filter(s=>s[3]!=="exam"&&S.study[s[0]]?.r).length,tot=SES.filter(s=>s[3]!=="exam").length,sp=Math.round(rv/tot*100);
+  $("#hStudy").textContent=sp+"%";$("#hStudyB").style.width=sp+"%";
+  const c=counts(),ok=PR.filter(p=>procOK(p,c)).length;
+  $("#hProc").textContent=ok+"/"+PR.length;$("#hProcB").style.width=(ok/PR.length*100)+"%";
+}
+
+function renderPlan(){
+  const now=new Date();
+  $("#exams").innerHTML=EX.map(e=>{const t=new Date(e[1]),d=Math.ceil((t-now)/864e5),past=t<now;
+    return `<div class="exam box${past?" done":""}"><div class="px" style="font-size:11px">${e[0]}</div><div class="d px">${past?"DONE":d<=0?"วันนี้!":"D-"+d}</div><div class="who">${TH[t.getDay()]} ${t.getDate()} ธ.ค. · ${pad(t.getHours())}.${pad(t.getMinutes())} น.</div></div>`}).join("");
+  const td=ymd(now);
+  $("#shifts").innerHTML=SH.map(s=>{const k="2026-"+s[0],d=new Date(k+"T00:00");return `<span class="sh${k<td?" past":k===td?" today":""}">${TH[d.getDay()]} ${+s[0].slice(3)} ธ.ค. · ${s[1]}</span>`}).join("");
+  let nextId=SES.find(s=>sDate(s[0])>now)?.[0];
+  $("#weeks").innerHTML=[1,2,3,4].map(w=>{
+    const all=SES.filter(s=>s[1]===w),nonEx=all.filter(s=>s[3]!=="exam"),done=nonEx.filter(s=>S.study[s[0]]?.r).length;
+    const rows=all.filter(s=>F==="all"||(F==="todo"&&s[3]!=="exam"&&!S.study[s[0]]?.r)||(F==="core"&&(s[3]==="lec"||s[3]==="sgd"))||(F==="forensic"&&s[3]==="forensic"));
+    if(!rows.length)return "";
+    return `<div class="week"><div class="wk"><h3 class="px">WEEK ${w}</h3><div class="bar"><i style="width:${nonEx.length?done/nonEx.length*100:0}%"></i></div><small>${done}/${nonEx.length}</small></div>${rows.map(s=>{
+      const d=sDate(s[0]),st=S.study[s[0]]||{},ex=s[3]==="exam";
+      return `<div class="ss box${ex?" ex":""}${s[0]===nextId?" now":""}" data-id="${s[0]}">
+        <div class="tm px">${pad(d.getHours())}.${pad(d.getMinutes())}<span>${TH[d.getDay()]} ${d.getDate()} ธ.ค.</span></div>
+        <div><span class="ty ${s[3]}">${TY[s[3]]}</span><span class="ti">${esc(s[2])}</span><div class="who">${esc(s[4])}</div></div>
+        ${ex?`<div class="tg"><button type="button" data-k="r" aria-pressed="${!!st.r}">${st.r?"พร้อมสอบ":"เตรียมตัว"}</button></div>`:`<div class="tg"><button type="button" data-k="p" aria-pressed="${!!st.p}">อ่านก่อน</button><button type="button" data-k="r" aria-pressed="${!!st.r}">ทบทวน</button></div>`}
+        <input class="nt" data-k="n" value="${esc(st.n||"")}" placeholder="โน้ต / ประเด็นที่ อ. เน้น" aria-label="โน้ต ${esc(s[2])}">
+      </div>`}).join("")}</div>`}).join("")||`<div class="empty box">ไม่มีคาบที่ตรงกับตัวกรองนี้ เก่งมาก!</div>`;
+}
+
+function renderProcs(){
+  const c=counts(),q=PQ.toLowerCase();
+  const top=p=>p[4]?"P":p[3]?"A":"O";
+  const G=[["P","ต้องลงมือทำ (Perform)"],["A","Assist"],["O","Observe"]];
+  const html=G.map(([g,t])=>{
+    const items=PR.filter(p=>top(p)===g&&(!q||p[0].toLowerCase().includes(q))&&(PK==="all"||!procOK(p,c)));
+    if(!items.length)return "";
+    return `<h3 class="grp px">${t} · ${items.length}</h3><div class="pgrid">${items.map(p=>{
+      const cc=c[p[0]]||{},ok=procOK(p,c);
+      const pills=LV.map((k,i)=>p[i+1]?`<span class="${(cc[k]||0)>=p[i+1]?"met":""}">${k} ${cc[k]||0}/${p[i+1]}</span>`:"").join("");
+      return `<div class="pc box${ok?" ok":""}"><div class="pn">${esc(p[0])}</div><div class="lv">${pills}</div><button type="button" data-p="${esc(p[0])}">${ok?"ครบแล้ว · + Log":"+ Log"}</button></div>`}).join("")}</div>`}).join("");
+  $("#plist").innerHTML=html||`<div class="empty box">${q?"ไม่พบหัตถการที่ค้นหา":"ครบทุกหัตถการแล้ว LEVEL UP!"}</div>`;
+}
+
+function renderLog(){
+  const L=[...S.logs].sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));
+  if(!L.length){$("#llist").innerHTML=`<div class="empty box">ยังไม่มีเคส บันทึกเคสแรกจากฟอร์มด้านบน</div>`;return}
+  let last="",out="";
+  for(const l of L){
+    if(l.d!==last){last=l.d;const d=new Date(l.d+"T00:00");out+=`<h3 class="day px">${TH[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}</h3>`}
+    out+=`<div class="le box"><div><span class="ty ${l.lvl==="P"?"lec":l.lvl==="A"?"sgd":l.lvl==="S"?"prac":""}">${LVN[l.lvl]||""}</span>${esc(l.proc)}</div><div class="hn">HN ${esc(l.hn||"–")} <button type="button" data-del="${esc(l.id)}">ลบ</button></div>${l.note?`<div class="nn">${esc(l.note)}</div>`:""}</div>`;
+  }
+  $("#llist").innerHTML=out;
+}
+function all(){hud();renderPlan();renderProcs();renderLog()}
+
+/* storage: account db when available, this browser otherwise */
+let studyRef=null,logsCol=null,tSave=null;
+const setSt=t=>{$("#saveSt").textContent="บันทึก: "+t};
+function saveStudy(){saveLocal();if(!studyRef)return;clearTimeout(tSave);tSave=setTimeout(()=>studyRef.set({m:S.study}).catch(()=>setSt("เครื่องนี้ (ออฟไลน์)")),700)}
+async function initDB(){
+  if(!window.claude)return;
+  try{
+    const db=await claude.use("db"),u=await claude.use("user");if(!db||!u)return;
+    const uid=await u.id();if(!uid)return;
+    const base="data/users/"+uid,sr=db.collection(base).doc("study"),lc=db.collection(base+"/lists/logs");
+    const to=setTimeout(()=>setSt("เครื่องนี้"),10000);
+    const [ss,ls]=await Promise.all([sr.get(),lc.get()]);clearTimeout(to);
+    const fresh=!(ss.metadata&&ss.metadata.fromCache);
+    const dbStudy=ss.exists?(ss.data().m||{}):{};
+    const merged={...S.study,...dbStudy};
+    const dbLogs=ls.docs.map(d=>({...d.data()})),ids=new Set(dbLogs.map(l=>l.id));
+    const extra=S.logs.filter(l=>!ids.has(l.id));
+    S.study=merged;S.logs=dbLogs.concat(extra);
+    studyRef=sr;logsCol=lc;
+    if(fresh&&JSON.stringify(merged)!==JSON.stringify(dbStudy))await sr.set({m:merged});
+    if(fresh)for(const l of extra)await lc.doc(l.id).set(l);
+    saveLocal();setSt("บัญชี Claude");all();
+  }catch(e){setSt("เครื่องนี้")}
+}
+
+/* events */
+$("#weeks").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const id=b.closest(".ss").dataset.id,k=b.dataset.k;
+  const st={...(S.study[id]||{})};st[k]=!st[k];S.study[id]=st;saveStudy();hud();renderPlan()});
+$("#weeks").addEventListener("change",e=>{const i=e.target.closest("input.nt");if(!i)return;const id=i.closest(".ss").dataset.id;
+  S.study[id]={...(S.study[id]||{}),n:i.value.slice(0,500)};saveStudy()});
+$("#pf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F=b.dataset.f;for(const x of $("#pf").children)x.setAttribute("aria-pressed",x===b);renderPlan()});
+$("#pk").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;PK=b.dataset.k;for(const x of $("#pk").children)x.setAttribute("aria-pressed",x===b);renderProcs()});
+$("#pq").addEventListener("input",e=>{PQ=e.target.value;renderProcs()});
+$("#fp").innerHTML=`<option value="">— เลือกหัตถการ —</option>`+[...PR].sort((a,b)=>a[0].localeCompare(b[0])).map(p=>`<option>${esc(p[0])}</option>`).join("");
+$("#fd").value=ymd(new Date());
+$("#plist").addEventListener("click",e=>{const b=e.target.closest("button[data-p]");if(!b)return;const p=PR.find(x=>x[0]===b.dataset.p),c=counts()[p[0]]||{};
+  $("#fp").value=p[0];const need=["P","A","O","S"].find(k=>{const i=LV.indexOf(k);return p[i+1]&&(c[k]||0)<p[i+1]});$("#fl").value=need||(p[4]?"P":p[3]?"A":"O");
+  location.hash="log";setTimeout(()=>$("#fh").focus(),50)});
+$("#lf").addEventListener("submit",async e=>{e.preventDefault();
+  const proc=$("#fp").value;if(!proc){$("#fmsg").textContent="เลือกหัตถการก่อนนะ";return}
+  const n=new Date(),l={id:"l"+n.getTime().toString(36)+Math.random().toString(36).slice(2,6),d:$("#fd").value||ymd(n),t:pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds()),proc,lvl:$("#fl").value,hn:$("#fh").value.trim().slice(0,30),note:$("#fn").value.trim().slice(0,1000)};
+  S.logs.push(l);saveLocal();$("#fh").value="";$("#fn").value="";$("#fmsg").textContent="บันทึกแล้ว +1 EXP";all();
+  if(logsCol)try{await logsCol.doc(l.id).set(l)}catch(err){setSt("เครื่องนี้ (ออฟไลน์)")}});
+$("#llist").addEventListener("click",async e=>{const b=e.target.closest("button[data-del]");if(!b)return;
+  if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="ยืนยันลบ";setTimeout(()=>{if(b.isConnected){b.classList.remove("arm");b.textContent="ลบ"}},3000);return}
+  const id=b.dataset.del;S.logs=S.logs.filter(l=>l.id!==id);saveLocal();all();if(logsCol)try{await logsCol.doc(id).delete()}catch(err){}});
+$("#cpy").addEventListener("click",async()=>{const L=[...S.logs].sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+  const txt=L.map(l=>`${l.d} | HN ${l.hn||"-"} | ${l.proc} | ${LVN[l.lvl]}${l.note?" | "+l.note.replace(/\n/g," "):""}`).join("\n")||"(ว่าง)";
+  try{await navigator.clipboard.writeText(txt);$("#cmsg").textContent="คัดลอก "+L.length+" เคสแล้ว"}catch(err){$("#cmsg").textContent="คัดลอกไม่ได้ในหน้าต่างนี้"}});
+
+/* siren: 8-bit wee-woo */
+let ac=null;
+$("#sirenBtn").addEventListener("click",()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type="square";g.gain.value=.06;
+  for(let i=0;i<6;i++){o.frequency.setValueAtTime(i%2?740:960,t+i*.32)}g.gain.setValueAtTime(.06,t+1.85);g.gain.linearRampToValueAtTime(0,t+1.95);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.96)}catch(e){}});
+
+/* tabs */
+function route(){const h=(location.hash||"#plan").slice(1),t=["plan","procs","log"].includes(h)?h:"plan";
+  for(const s of document.querySelectorAll("section.pane"))s.hidden=s.id!==t;
+  for(const a of document.querySelectorAll("nav.tabs a"))a.toggleAttribute("aria-current",a.dataset.t===t),a.dataset.t===t&&a.setAttribute("aria-current","page")}
+addEventListener("hashchange",route);route();
+all();initDB();
+setInterval(hud,60000);
+}
+</script>
+</body>
+</html>
