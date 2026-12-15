@@ -159,9 +159,17 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 </section>
 
 <style>
-.calw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
-.tray{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;padding:12px}
-.tray h3{font-size:11px;margin:0 0 10px}
+.calw{display:block}
+#cal{padding-bottom:120px}
+.tray{position:fixed;z-index:30;right:16px;bottom:16px;width:min(330px,calc(100vw - 24px));max-height:min(70vh,640px);display:flex;flex-direction:column;padding:0}
+.tray.min{max-height:none}
+.tray.min .tbody{display:none}
+.thd{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;background:var(--pink);color:#2b2140;border-bottom:3px solid var(--line);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.tray.min .thd{border-bottom:0}
+.thd h3{font-size:11px;margin:0;flex:1}
+.thd small{font-size:13px}
+.thd button{min-width:40px;min-height:36px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;padding:0 8px;cursor:pointer}
+.tbody{overflow:auto;padding:10px;overscroll-behavior:contain}
 .add{display:flex;gap:6px;margin-bottom:12px}
 .add input{flex:1;min-height:40px;padding:6px 8px;border:3px solid var(--line);background:var(--bg);font-size:16px}
 .add button{min-height:40px;padding:4px 10px;border:3px solid var(--line);background:var(--yel);color:#2b2140;font-size:13px}
@@ -210,18 +218,20 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .cki input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#3fe0a8}
 .cki.x span{text-decoration:line-through;color:var(--mute)}
 .dragghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:rotate(-3deg);box-shadow:4px 4px 0 var(--line);margin:0}
-@media(max-width:1180px){.calw{grid-template-columns:210px minmax(0,1fr);gap:10px}.tp{font-size:13px}.cgrid{gap:4px}.day{padding:4px}}
-@media(max-width:900px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px;max-width:520px}}
+@media(max-width:1180px){.cgrid{gap:4px}.day{padding:4px}}
+@media(max-width:600px){.tray{max-height:55vh}}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
 </style>
 <section class="pane wrap" id="cal">
   <h2 class="px">ปฏิทินอ่านหนังสือ</h2>
-  <p class="lead">ลากหัวข้อลงวันที่จะอ่าน (หรือแตะหัวข้อแล้วแตะวัน) · แตะหัวข้อในปฏิทิน = อ่านแล้ว · x = คืนกลับกล่อง · แตะวัน = ดูรายละเอียด</p>
+  <p class="lead">กล่อง "หัวข้อ" ลอยได้: ลากแถบชมพูเพื่อย้าย แตะเพื่อพับ · ลากหัวข้อลงวันที่จะอ่าน (หรือแตะหัวข้อแล้วแตะวัน) · แตะหัวข้อในปฏิทิน = อ่านแล้ว · x = คืนกลับกล่อง · แตะวัน = ดูรายละเอียด</p>
   <div class="calw">
-    <aside class="tray box">
-      <h3 class="px">หัวข้อ</h3>
-      <form class="add" id="addT"><input id="tIn" maxlength="80" placeholder="เพิ่มหัวข้อเอง" aria-label="เพิ่มหัวข้อเอง"><button type="submit">เพิ่ม</button></form>
-            <div class="tlist" id="tlist"></div>
+    <aside class="tray box" id="tray">
+      <div class="thd" id="thd"><h3 class="px">หัวข้อ</h3><small id="tLeft"></small><button type="button" id="tMin" aria-label="ย่อ/ขยายกล่องหัวข้อ">–</button></div>
+      <div class="tbody">
+        <form class="add" id="addT"><input id="tIn" maxlength="80" placeholder="เพิ่มหัวข้อเอง" aria-label="เพิ่มหัวข้อเอง"><button type="submit">เพิ่ม</button></form>
+        <div class="tlist" id="tlist"></div>
+      </div>
     </aside>
     <div><p class="hint" id="hint"></p><div class="cgrid" id="cgrid"></div></div>
   </div>
@@ -452,7 +462,7 @@ const GR=[["er","ER",o=>["lec","sgd","prac"].includes(o.ty)],["fo","นิติ
 let GO={er:true,fo:false,own:true};
 try{const g=JSON.parse(localStorage.getItem("erquest-groups"));if(g)GO={...GO,...g}}catch(e){}
 function renderCal(){
-  const T=topics();
+  const T=topics();$("#tLeft").textContent="เหลือ "+T.filter(o=>!S.plan.some(p=>p.k===o.k)).length;
   $("#tlist").innerHTML=GR.map(([g,name,f])=>{const items=T.filter(f),placed=items.filter(o=>S.plan.some(p=>p.k===o.k)).length;
     const show=items.filter(o=>!S.plan.some(p=>p.k===o.k));
     const cards=show.map(o=>`<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}">${g==="er"?`<span class="ty ${o.ty}">${TY[o.ty]}</span>`:""}<span>${em(o.k)} ${esc(o.t)}</span></div>`).join("");
@@ -527,6 +537,21 @@ $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet"||e.target.clos
 addEventListener("keydown",e=>{if(e.key==="Escape")$("#sheet").hidden=true});
 $("#tlist").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("details[data-g]");if(!d)return;GO[d.dataset.g]=d.open;try{localStorage.setItem("erquest-groups",JSON.stringify(GO))}catch(_){}},true);
 $("#ckUn").addEventListener("change",renderCk);
+/* floating topic window: drag by header, minimise */
+{const tr=$("#tray"),hd=$("#thd"),K="erquest-tray";let st={min:false,x:null,y:null};
+ let sv=null;try{sv=JSON.parse(localStorage.getItem(K))}catch(e){}if(sv)st={...st,...sv};else if(innerWidth<600)st.min=true;
+ const keep=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+ const place=()=>{tr.classList.toggle("min",st.min);$("#tMin").textContent=st.min?"+":"–";
+   if(st.x==null){tr.style.left="";tr.style.top="";tr.style.right="";tr.style.bottom="";tr.style.maxHeight="";return}
+   const w=tr.offsetWidth,hh=tr.offsetHeight,x=Math.max(4,Math.min(innerWidth-w-4,st.x)),y=Math.max(4,Math.min(innerHeight-Math.min(hh,60)-4,st.y));
+   tr.style.left=x+"px";tr.style.top=y+"px";tr.style.right="auto";tr.style.bottom="auto";tr.style.maxHeight=Math.max(160,innerHeight-y-8)+"px"};
+ $("#tMin").addEventListener("click",()=>{st.min=!st.min;place();keep()});
+ let mv=null;
+ hd.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=tr.getBoundingClientRect();mv={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};hd.setPointerCapture(e.pointerId)});
+ hd.addEventListener("pointermove",e=>{if(!mv)return;mv.moved=true;st.x=e.clientX-mv.dx;st.y=e.clientY-mv.dy;place()});
+ hd.addEventListener("pointerup",()=>{if(mv&&!mv.moved){st.min=!st.min;place()}mv=null;keep()});
+ hd.addEventListener("pointercancel",()=>{mv=null});
+ addEventListener("resize",place);place();}
 $("#ckList").addEventListener("change",e=>{const i=e.target.closest("input[data-ck]");if(!i)return;const p=S.plan.find(x=>x.id===i.dataset.ck);if(p){p.x=i.checked;savePlan();renderCal()}});
 $("#ckTxt").addEventListener("click",()=>ckCopy(false));
 $("#ckMd").addEventListener("click",()=>ckCopy(true));
