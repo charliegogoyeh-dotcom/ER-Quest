@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mitr,system-u
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px dashed var(--pink);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
+.wrap{max-width:none;margin:0;padding:0 clamp(12px,2vw,28px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -30,7 +30,7 @@ button{cursor:pointer}
 
 <style>
 .hero{background:var(--sky);border-bottom:4px solid var(--line);position:relative;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding-block:28px 0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:18px 0}
 .hero h1{font-size:clamp(22px,3.4vw,36px);line-height:1.3;margin:0 0 10px}
 .hero h1 span{color:var(--red)}
 .sub{margin:0 0 16px;color:var(--ink)}
@@ -40,7 +40,7 @@ button{cursor:pointer}
 .hud small{font-size:13px;color:var(--mute)}
 .bar{height:10px;border:2px solid var(--line);background:light-dark(#eee,#120e2e);margin-top:6px}
 .bar i{display:block;height:100%;background:var(--mint)}
-.stage{position:relative;height:clamp(200px,28vw,280px)}
+.stage{position:relative;height:clamp(170px,19vw,230px)}
 .amb{position:absolute;left:8%;bottom:46px;width:min(78%,360px);image-rendering:pixelated;animation:bump .5s steps(2) infinite}
 .amb svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
 .s1{animation:flashA .5s steps(1) infinite}.s2{animation:flashB .5s steps(1) infinite}
@@ -95,7 +95,7 @@ nav.tabs .wrap{display:flex;gap:8px;padding-block:10px;overflow-x:auto;align-ite
 nav.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:12px 14px;font-size:11px;border:3px solid var(--line);background:var(--card)}
 nav.tabs a[aria-current=page]{background:var(--pink);color:#2b2140;box-shadow:3px 3px 0 var(--line)}
 .save{margin-left:auto;flex:none;font-size:13px;color:var(--mute)}
-section.pane{padding-block:24px 60px}
+section.pane{padding-block:18px 48px}
 section.pane[hidden]{display:none}
 h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .lead{margin:0 0 18px;color:var(--mute)}
@@ -159,7 +159,7 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 </section>
 
 <style>
-.calw{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.calw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
 .tray{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;padding:12px}
 .tray h3{font-size:11px;margin:0 0 10px}
 .add{display:flex;gap:6px;margin-bottom:12px}
@@ -175,7 +175,7 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .hp input{width:18px;height:18px}
 .tp,.pl{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .tp{display:flex;gap:6px;align-items:center;padding:8px;border:3px solid var(--line);background:var(--card);font-size:14px;line-height:1.3}
-.tp .ty{flex:none}
+.tp{flex-wrap:wrap}.tp .ty{flex:none}.tp>span:not(.ty){flex:1 1 120px}
 .tp.sel{background:var(--yel);color:#2b2140}
 .tp .n{margin-left:auto;flex:none;font-size:10px;color:var(--red)}
 .hint{font-size:13px;color:var(--red);min-height:20px;margin:0 0 8px}
@@ -210,12 +210,13 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .cki input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#3fe0a8}
 .cki.x span{text-decoration:line-through;color:var(--mute)}
 .dragghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:rotate(-3deg);box-shadow:4px 4px 0 var(--line);margin:0}
-@media(max-width:1180px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px;max-width:520px}}
+@media(max-width:1180px){.calw{grid-template-columns:210px minmax(0,1fr);gap:10px}.tp{font-size:13px}.cgrid{gap:4px}.day{padding:4px}}
+@media(max-width:900px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px;max-width:520px}}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
 </style>
 <section class="pane wrap" id="cal">
   <h2 class="px">ปฏิทินอ่านหนังสือ</h2>
-  <p class="lead">ลากหัวข้อไปวางบนวันที่จะอ่าน (วางแล้วหัวข้อจะหายจากกล่อง กด x ในปฏิทินเพื่อคืนกลับ) · แตะวันเพื่อดูรายละเอียด · มือถือ: กดค้างแล้วลาก หรือแตะหัวข้อแล้วแตะวัน · แตะหัวข้อในปฏิทินเพื่อติ๊กว่าอ่านแล้ว ลากย้ายวันได้</p>
+  <p class="lead">ลากหัวข้อลงวันที่จะอ่าน (หรือแตะหัวข้อแล้วแตะวัน) · แตะหัวข้อในปฏิทิน = อ่านแล้ว · x = คืนกลับกล่อง · แตะวัน = ดูรายละเอียด</p>
   <div class="calw">
     <aside class="tray box">
       <h3 class="px">หัวข้อ</h3>
