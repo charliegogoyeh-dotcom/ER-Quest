@@ -105,8 +105,8 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 .note{font-size:13px;color:var(--mute)}
 </style>
 <nav class="tabs"><div class="wrap">
-  <a class="px" href="#plan" data-t="plan">แผนอ่าน</a>
   <a class="px" href="#cal" data-t="cal">ปฏิทิน</a>
+  <a class="px" href="#plan" data-t="plan">แผนอ่าน</a>
   <a class="px" href="#procs" data-t="procs">หัตถการ</a>
   <a class="px" href="#log" data-t="log">LOGBOOK</a>
   <span class="save" id="saveSt">บันทึก: เครื่องนี้</span>
@@ -142,7 +142,7 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 @media(max-width:600px){.ss{grid-template-columns:minmax(0,1fr)}.tm span{display:inline;margin-left:8px}.nt{grid-column:auto}}
 </style>
 <main>
-<section class="pane wrap" id="plan">
+<section class="pane wrap" id="plan" hidden>
   <h2 class="px">แผนอ่าน & สอบ</h2>
   <p class="lead">ติ๊ก "อ่านก่อน" ก่อนเข้าคาบ และ "ทบทวน" หลังเรียน จดประเด็นที่ อ. เน้นไว้ในช่องโน้ต</p>
   <div class="exams" id="exams"></div>
@@ -213,15 +213,14 @@ h2{font-size:clamp(15px,2vw,20px);line-height:1.5;margin:0 0 6px}
 @media(max-width:1180px){.calw{grid-template-columns:minmax(0,1fr)}.tray{position:static;max-height:none;padding:8px}.tgi{flex-direction:row;overflow-x:auto}.tp{flex:none;max-width:210px}.tray h3{display:none}.add{margin-bottom:8px;max-width:520px}}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}.dh{display:none}.day{min-height:60px}}
 </style>
-<section class="pane wrap" id="cal" hidden>
+<section class="pane wrap" id="cal">
   <h2 class="px">ปฏิทินอ่านหนังสือ</h2>
-  <p class="lead">ลากหัวข้อไปวางบนวันที่จะอ่าน · แตะวันเพื่อดูรายละเอียด · มือถือ: กดค้างแล้วลาก หรือแตะหัวข้อแล้วแตะวัน · แตะหัวข้อในปฏิทินเพื่อติ๊กว่าอ่านแล้ว ลากย้ายวันได้</p>
+  <p class="lead">ลากหัวข้อไปวางบนวันที่จะอ่าน (วางแล้วหัวข้อจะหายจากกล่อง กด x ในปฏิทินเพื่อคืนกลับ) · แตะวันเพื่อดูรายละเอียด · มือถือ: กดค้างแล้วลาก หรือแตะหัวข้อแล้วแตะวัน · แตะหัวข้อในปฏิทินเพื่อติ๊กว่าอ่านแล้ว ลากย้ายวันได้</p>
   <div class="calw">
     <aside class="tray box">
       <h3 class="px">หัวข้อ</h3>
       <form class="add" id="addT"><input id="tIn" maxlength="80" placeholder="เพิ่มหัวข้อเอง" aria-label="เพิ่มหัวข้อเอง"><button type="submit">เพิ่ม</button></form>
-      <label class="hp"><input type="checkbox" id="hidePl"> ซ่อนหัวข้อที่วางแล้ว</label>
-      <div class="tlist" id="tlist"></div>
+            <div class="tlist" id="tlist"></div>
     </aside>
     <div><p class="hint" id="hint"></p><div class="cgrid" id="cgrid"></div></div>
   </div>
@@ -449,11 +448,10 @@ const GR=[["er","ER",o=>["lec","sgd","prac"].includes(o.ty)],["fo","นิติ
 let GO={er:true,fo:false,own:true};
 try{const g=JSON.parse(localStorage.getItem("erquest-groups"));if(g)GO={...GO,...g}}catch(e){}
 function renderCal(){
-  const hide=$("#hidePl").checked,T=topics();
+  const T=topics();
   $("#tlist").innerHTML=GR.map(([g,name,f])=>{const items=T.filter(f),placed=items.filter(o=>S.plan.some(p=>p.k===o.k)).length;
-    const show=items.filter(o=>!hide||!S.plan.some(p=>p.k===o.k));
-    const cards=show.map(o=>{const n=S.plan.filter(p=>p.k===o.k).length;
-      return `<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}">${g==="er"?`<span class="ty ${o.ty}">${TY[o.ty]}</span>`:""}<span>${em(o.k)} ${esc(o.t)}</span><b class="n px">${n?"x"+n:""}</b></div>`}).join("");
+    const show=items.filter(o=>!S.plan.some(p=>p.k===o.k));
+    const cards=show.map(o=>`<div class="tp${SEL===o.k?" sel":""}" data-k="${esc(o.k)}">${g==="er"?`<span class="ty ${o.ty}">${TY[o.ty]}</span>`:""}<span>${em(o.k)} ${esc(o.t)}</span></div>`).join("");
     return `<details class="tg2" data-g="${g}"${GO[g]?" open":""}><summary class="px">${name}<span>${placed}/${items.length}</span></summary><div class="tgi">${cards||`<p class="note" style="margin:0">${items.length?"วางครบทุกหัวข้อแล้ว":"ยังไม่มี เพิ่มจากช่องด้านบน"}</p>`}</div></details>`}).join("");
   const td=ymd(new Date()),start=new Date(2026,11,7);
   let h=["จ","อ","พ","พฤ","ศ","ส","อา"].map(x=>`<div class="dh px">${x}</div>`).join("");
@@ -524,7 +522,6 @@ $("#cal").addEventListener("click",e=>{if(noClick)return;
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))$("#sheet").hidden=true});
 addEventListener("keydown",e=>{if(e.key==="Escape")$("#sheet").hidden=true});
 $("#tlist").addEventListener("toggle",e=>{const d=e.target.closest&&e.target.closest("details[data-g]");if(!d)return;GO[d.dataset.g]=d.open;try{localStorage.setItem("erquest-groups",JSON.stringify(GO))}catch(_){}},true);
-$("#hidePl").addEventListener("change",renderCal);
 $("#ckUn").addEventListener("change",renderCk);
 $("#ckList").addEventListener("change",e=>{const i=e.target.closest("input[data-ck]");if(!i)return;const p=S.plan.find(x=>x.id===i.dataset.ck);if(p){p.x=i.checked;savePlan();renderCal()}});
 $("#ckTxt").addEventListener("click",()=>ckCopy(false));
@@ -596,7 +593,7 @@ $("#sirenBtn").addEventListener("click",()=>{try{ac=ac||new (window.AudioContext
   for(let i=0;i<6;i++){o.frequency.setValueAtTime(i%2?740:960,t+i*.32)}g.gain.setValueAtTime(.06,t+1.85);g.gain.linearRampToValueAtTime(0,t+1.95);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.96)}catch(e){}});
 
 /* tabs */
-function route(){const h=(location.hash||"#plan").slice(1),t=["plan","cal","procs","log"].includes(h)?h:"plan";
+function route(){const h=(location.hash||"#cal").slice(1),t=["plan","cal","procs","log"].includes(h)?h:"cal";
   for(const s of document.querySelectorAll("section.pane"))s.hidden=s.id!==t;
   for(const a of document.querySelectorAll("nav.tabs a"))a.toggleAttribute("aria-current",a.dataset.t===t),a.dataset.t===t&&a.setAttribute("aria-current","page")}
 addEventListener("hashchange",route);route();
